@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const host = document.getElementById('s3d');
 if (host && window.gsap) {
+  try {
   const W = () => host.clientWidth || 600;
   const H = () => host.clientHeight || 260;
 
@@ -217,4 +218,5 @@ if (host && window.gsap) {
   new ResizeObserver(() => { renderer.setSize(W(), H()); camera.aspect = W() / H(); camera.updateProjectionMatrix(); }).observe(host);
   requestAnimationFrame(() => { host.classList.add('on'); drive(); });
   document.getElementById('replay')?.addEventListener('click', drive);
+  } catch (e) { console.warn('3D scene skipped:', e); }
 }

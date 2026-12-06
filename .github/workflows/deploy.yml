@@ -30,7 +30,9 @@ jobs:
         run: |
           node --check cars-india.js
           node --check ai-optimizer.js
+          node --check scene3d.js
           node --check app.js
+          node --check server.js
 
       - name: Verify required static assets
         run: |
