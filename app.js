@@ -127,97 +127,97 @@ function distanceKm(p1, p2) {
   const dLon = ((p2.lng - p1.lng) * Math.PI) / 180;
   const a =
     Math.sin(dLat / 2) ** 2 +
-    Math.cos((p1.lat * Math.PI) / 180) * Math.cos((p2.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  Math.cos((p1.lat * Math.PI) / 180) * Math.cos((p2.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function addStopPoint(name, lat, lng, insertMiddle = false) {
-  const pt = { id: Date.now() + Math.random(), name, lat, lng };
-  if (insertMiddle && state.points.length >= 2) {
-    state.points.splice(state.points.length - 1, 0, pt);
-  } else {
-    state.points.push(pt);
-  }
-  state.gmapsLegs = null;
-  renderAll();
-  updateRoute();
-}
+  function addStopPoint(name, lat, lng, insertMiddle = false) {
+    const pt = { id: Date.now() + Math.random(), name, lat, lng };
+      if (insertMiddle && state.points.length >= 2) {
+        state.points.splice(state.points.length - 1, 0, pt);
+      } else {
+        state.points.push(pt);
+      }
+      state.gmapsLegs = null;
+      renderAll();
+      updateRoute();
+    }
 
-function populateCarDropdown(filterText = '') {
-  const q = filterText.trim().toLowerCase();
-  const filtered = INDIA_CARS.filter((c) => `${c.brand} ${c.model} ${c.fuel} ${c.year}`.toLowerCase().includes(q));
-  vehicleTypeSelect.innerHTML = '';
-  if (filtered.length === 0) {
-    vehicleTypeSelect.add(new Option('No match (use Custom)', 'custom'));
-  } else {
-    filtered.forEach((car) => {
+    function populateCarDropdown(filterText = '') {
+      const q = filterText.trim().toLowerCase();
+      const filtered = INDIA_CARS.filter((c) => `${c.brand} ${c.model} ${c.fuel} ${c.year}`.toLowerCase().includes(q));
+      vehicleTypeSelect.innerHTML = '';
+      if (filtered.length === 0) {
+        vehicleTypeSelect.add(new Option('No match (use Custom)', 'custom'));
+      } else {
+        filtered.forEach((car) => {
+          const unit = car.fuel === 'CNG' ? 'km/kg' : car.fuel === 'EV' ? 'km/kWh' : 'km/L';
+          vehicleTypeSelect.add(new Option(`${car.brand} ${car.model} — ${car.fuel} (${car.mileage} ${unit})`, car.id));
+        });
+        vehicleTypeSelect.add(new Option('Custom Vehicle', 'custom'));
+      }
+      if (filtered.some((c) => c.id === state.selectedCarId)) {
+        vehicleTypeSelect.value = state.selectedCarId;
+      }
+    }
+
+    function applyCarSelection(carId) {
+      state.selectedCarId = carId;
+      const car = INDIA_CARS.find((c) => c.id === carId);
+      if (!car) return;
+
+      state.fuelType = car.fuel;
+      state.mileage = car.mileage;
+      const cityRates = CITY_FUEL_PRICES[state.fuelCity] || DEFAULT_FUEL_PRICES;
+      if (state.fuelCity !== 'custom') {
+        state.fuelPrice = cityRates[car.fuel] ?? 116.15;
+      }
+
+      fuelTypeInput.value = car.fuel;
       const unit = car.fuel === 'CNG' ? 'km/kg' : car.fuel === 'EV' ? 'km/kWh' : 'km/L';
-      vehicleTypeSelect.add(new Option(`${car.brand} ${car.model} — ${car.fuel} (${car.mileage} ${unit})`, car.id));
-    });
-    vehicleTypeSelect.add(new Option('Custom Vehicle', 'custom'));
-  }
-  if (filtered.some((c) => c.id === state.selectedCarId)) {
-    vehicleTypeSelect.value = state.selectedCarId;
-  }
-}
+      mileageLabel.textContent = `Mileage (${unit})`;
+      fuelPriceLabel.textContent = car.fuel === 'CNG' ? 'Price (₹/kg)' : car.fuel === 'EV' ? 'Tariff (₹/kWh)' : 'Price (₹/L)';
+      mileageInput.value = state.mileage;
+      fuelPriceInput.value = state.fuelPrice;
 
-function applyCarSelection(carId) {
-  state.selectedCarId = carId;
-  const car = INDIA_CARS.find((c) => c.id === carId);
-  if (!car) return;
+      $('#carcard-name').textContent = car.model;
+      $('#carcard-sub').textContent = `${car.brand}, ${car.year}`;
+      $('#summary-mileage').value = `${car.mileage} ${unit}`;
+      $('#step-veh-v').textContent = `${car.model.split(' ')[0]}, ${car.fuel}`;
 
-  state.fuelType = car.fuel;
-  state.mileage = car.mileage;
-  const cityRates = CITY_FUEL_PRICES[state.fuelCity] || DEFAULT_FUEL_PRICES;
-  if (state.fuelCity !== 'custom') {
-    state.fuelPrice = cityRates[car.fuel] ?? 116.15;
-  }
+      updateBaseRateFromVehicle();
+    }
 
-  fuelTypeInput.value = car.fuel;
-  const unit = car.fuel === 'CNG' ? 'km/kg' : car.fuel === 'EV' ? 'km/kWh' : 'km/L';
-  mileageLabel.textContent = `Mileage (${unit})`;
-  fuelPriceLabel.textContent = car.fuel === 'CNG' ? 'Price (₹/kg)' : car.fuel === 'EV' ? 'Tariff (₹/kWh)' : 'Price (₹/L)';
-  mileageInput.value = state.mileage;
-  fuelPriceInput.value = state.fuelPrice;
+    function updateBaseRateFromVehicle() {
+      const mileage = state.mileage > 0 ? state.mileage : 1;
+      state.baseRate = state.fuelPrice / mileage;
+      baseRateInput.value = state.baseRate.toFixed(2);
+      $('#carcard-rate').textContent = `₹${state.baseRate.toFixed(2)}`;
+    }
 
-  $('#carcard-name').textContent = car.model;
-  $('#carcard-sub').textContent = `${car.brand}, ${car.year}`;
-  $('#summary-mileage').value = `${car.mileage} ${unit}`;
-  $('#step-veh-v').textContent = `${car.model.split(' ')[0]}, ${car.fuel}`;
+    function renderStopsList() {
+      stopListEl.innerHTML = '';
+      stopCountEl.textContent = state.points.length;
+      $('#step-route-v').textContent = `${state.points.length} ${state.points.length === 1 ? 'stop' : 'stops'}`;
 
-  updateBaseRateFromVehicle();
-}
+      $('#lblA-text').textContent = state.points[0]?.name || 'Start';
+      $('#lblB-text').textContent = state.points.length > 1 ? state.points[state.points.length - 1].name : 'Destination';
 
-function updateBaseRateFromVehicle() {
-  const mileage = state.mileage > 0 ? state.mileage : 1;
-  state.baseRate = state.fuelPrice / mileage;
-  baseRateInput.value = state.baseRate.toFixed(2);
-  $('#carcard-rate').textContent = `₹${state.baseRate.toFixed(2)}`;
-}
+      if (state.points.length === 0) {
+        stopListEl.innerHTML = '<li class="empty-state">No stops yet. Search Start, Sharing &amp; Destination points.</li>';
+        return;
+      }
 
-function renderStopsList() {
-  stopListEl.innerHTML = '';
-  stopCountEl.textContent = state.points.length;
-  $('#step-route-v').textContent = `${state.points.length} ${state.points.length === 1 ? 'stop' : 'stops'}`;
+      state.points.forEach((pt, idx) => {
+        const isStart = idx === 0;
+        const isEnd = idx === state.points.length - 1 && state.points.length > 1;
+        const bg = isStart ? '#34d399' : isEnd ? '#fbbf24' : '#60a5fa';
+        const mk = isStart ? 'S' : isEnd ? 'D' : String(idx);
+        const role = isStart ? 'Start' : isEnd ? 'Destination' : 'Pickup';
 
-  $('#lblA-text').textContent = state.points[0]?.name || 'Start';
-  $('#lblB-text').textContent = state.points.length > 1 ? state.points[state.points.length - 1].name : 'Destination';
-
-  if (state.points.length === 0) {
-    stopListEl.innerHTML = '<li class="empty-state">No stops yet. Search Start, Sharing &amp; Destination points.</li>';
-    return;
-  }
-
-  state.points.forEach((pt, idx) => {
-    const isStart = idx === 0;
-    const isEnd = idx === state.points.length - 1 && state.points.length > 1;
-    const bg = isStart ? '#34d399' : isEnd ? '#fbbf24' : '#60a5fa';
-    const mk = isStart ? 'S' : isEnd ? 'D' : String(idx);
-    const role = isStart ? 'Start' : isEnd ? 'Destination' : 'Pickup';
-
-    const li = document.createElement('li');
-    li.className = 'si';
-    li.innerHTML = `
+        const li = document.createElement('li');
+        li.className = 'si';
+        li.innerHTML = `
       <span class="mk" style="background:${bg}">${mk}</span>
       <span class="nm">${pt.name}<div class="rl">${role}</div></span>
       <span class="ctl">
@@ -226,18 +226,18 @@ function renderStopsList() {
         <button class="ib x" data-act="del"><i class="icon-x"></i></button>
       </span>
     `;
-    li.querySelector('[data-act="up"]').onclick = () => {
-      if (idx === 0) return;
-      [state.points[idx - 1], state.points[idx]] = [state.points[idx], state.points[idx - 1]];
-      state.gmapsLegs = null; renderAll(); updateRoute();
-    };
-    li.querySelector('[data-act="down"]').onclick = () => {
-      if (idx >= state.points.length - 1) return;
-      [state.points[idx], state.points[idx + 1]] = [state.points[idx + 1], state.points[idx]];
-      state.gmapsLegs = null; renderAll(); updateRoute();
-    };
-    li.querySelector('[data-act="del"]').onclick = () => {
-      state.points.splice(idx, 1);
+          li.querySelector('[data-act="up"]').onclick = () => {
+            if (idx === 0) return;
+            [state.points[idx - 1], state.points[idx]] = [state.points[idx], state.points[idx - 1]];
+          state.gmapsLegs = null; renderAll(); updateRoute();
+        };
+        li.querySelector('[data-act="down"]').onclick = () => {
+          if (idx >= state.points.length - 1) return;
+          [state.points[idx], state.points[idx + 1]] = [state.points[idx + 1], state.points[idx]];
+        state.gmapsLegs = null; renderAll(); updateRoute();
+      };
+      li.querySelector('[data-act="del"]').onclick = () => {
+        state.points.splice(idx, 1);
       state.riders = state.riders.filter((r) => r.startIdx < state.points.length && r.endIdx < state.points.length && r.endIdx > r.startIdx);
       state.gmapsLegs = null; renderAll(); updateRoute();
     };
@@ -268,186 +268,186 @@ function renderRiders() {
   riderCountEl.textContent = totalPpl;
   $('#step-trav-v').textContent = `${totalPpl} ${totalPpl === 1 ? 'person' : 'people'}`;
 
-  if (state.driverSplits && state.points.length >= 2) {
-    const startNm = state.points[0].name;
-    const endNm = state.points[state.points.length - 1].name;
-    const li = document.createElement('li');
-    li.className = 'tr';
-    li.innerHTML = `
+    if (state.driverSplits && state.points.length >= 2) {
+      const startNm = state.points[0].name;
+      const endNm = state.points[state.points.length - 1].name;
+      const li = document.createElement('li');
+      li.className = 'tr';
+      li.innerHTML = `
       <div class="av">D</div>
       <div><div class="nm">Driver (You)</div><div class="mt">${startNm} → ${endNm}</div></div>
       <span class="km">Full route</span>
     `;
-    riderListEl.appendChild(li);
-  }
+      riderListEl.appendChild(li);
+    }
 
-  if (state.riders.length === 0 && !(state.driverSplits && state.points.length >= 2)) {
-    riderListEl.innerHTML = '<li class="empty-state">Add stops and travelers to split the ride.</li>';
-    return;
-  }
+    if (state.riders.length === 0 && !(state.driverSplits && state.points.length >= 2)) {
+      riderListEl.innerHTML = '<li class="empty-state">Add stops and travelers to split the ride.</li>';
+      return;
+    }
 
-  state.riders.forEach((r) => {
-    const startName = state.points[r.startIdx]?.name || '?';
-    const endName = state.points[r.endIdx]?.name || '?';
-    const li = document.createElement('li');
-    li.className = 'tr';
-    li.innerHTML = `
+    state.riders.forEach((r) => {
+      const startName = state.points[r.startIdx]?.name || '?';
+      const endName = state.points[r.endIdx]?.name || '?';
+      const li = document.createElement('li');
+      li.className = 'tr';
+      li.innerHTML = `
       <div class="av">${r.name.charAt(0).toUpperCase()}</div>
       <div><div class="nm">${r.name}</div><div class="mt">${startName} → ${endName}</div></div>
       <button class="ib x" style="margin-left:auto" title="Remove"><i class="icon-x"></i></button>
     `;
-    li.querySelector('.ib.x').onclick = () => {
-      state.riders = state.riders.filter((x) => x.id !== r.id);
-      renderAll();
+        li.querySelector('.ib.x').onclick = () => {
+          state.riders = state.riders.filter((x) => x.id !== r.id);
+          renderAll();
     };
     riderListEl.appendChild(li);
   });
 }
 
-function renderAcAndSplitSummary() {
-  const cfg = AC_MODES[state.acMode];
-  acGaugeFill.style.width = cfg.gauge;
-  $$('#acseg button').forEach((b) => b.classList.toggle('on', b.dataset.ac === state.acMode));
-  $('#summary-ac').value = cfg.label;
-  $('#summary-split').value = SPLIT_LABELS[state.poolMode];
-  $('#bill-split-lbl').textContent = SPLIT_LABELS[state.poolMode];
-}
-
-function calculateAndRenderSummary() {
-  const acMult = AC_MODES[state.acMode].multiplier;
-  const activePoolParticipants = [...state.riders];
-  if (state.driverSplits && state.points.length >= 2) {
-    activePoolParticipants.unshift({ id: 'driver', name: 'Driver (You)', startIdx: 0, endIdx: state.points.length - 1 });
+  function renderAcAndSplitSummary() {
+    const cfg = AC_MODES[state.acMode];
+    acGaugeFill.style.width = cfg.gauge;
+    $$('#acseg button').forEach((b) => b.classList.toggle('on', b.dataset.ac === state.acMode));
+    $('#summary-ac').value = cfg.label;
+    $('#summary-split').value = SPLIT_LABELS[state.poolMode];
+    $('#bill-split-lbl').textContent = SPLIT_LABELS[state.poolMode];
   }
 
-  let totalDist = 0;
-  const segments = [];
-  for (let i = 0; i < state.points.length - 1; i++) {
-    const p1 = state.points[i];
-    const p2 = state.points[i + 1];
-    const leg = state.gmapsLegs && state.gmapsLegs[i];
-    const dist = leg ? leg.distanceKm : distanceKm(p1, p2);
-    totalDist += dist;
-    const activeRiders = activePoolParticipants.filter((r) => r.startIdx <= i && r.endIdx > i);
-    const segTotal = dist * state.baseRate * (1 + acMult);
-    segments.push({ label: `${p1.name} → ${p2.name}`, dist, segTotal, activeRiders });
-  }
-
-  const baseCost = totalDist * state.baseRate;
-  const acMoveCost = baseCost * acMult;
-  const totalIdleMins = state.idleMins + (state.acDuringRest ? state.restMins : 0);
-  const idleCost = calcIdleFuelCost(totalIdleMins, state.fuelType, state.acMode, state.fuelPrice);
-  const acCost = acMoveCost + idleCost;
-  const tollCost = state.tollCost || 0;
-  const totalCost = baseCost + acCost + tollCost;
-
-  statDistance.textContent = `${totalDist.toFixed(1)} km`;
-  statBaseCost.textContent = `₹${baseCost.toFixed(2)}`;
-  statAcCost.textContent = `₹${acCost.toFixed(2)}`;
-  statTollCost.textContent = `₹${tollCost.toFixed(2)}`;
-  statTotalCost.textContent = `₹${totalCost.toFixed(2)}`;
-  $('#step-bill-v').textContent = `₹${totalCost.toFixed(2)}`;
-
-  // Per-person chat bubbles
-  personBreakdownEl.innerHTML = '';
-  if (activePoolParticipants.length === 0 || segments.length === 0) {
-    personBreakdownEl.innerHTML = '<div class="empty-state">Add at least 2 stops and travelers to see shares.</div>';
-  } else {
-    const shares = new Map(activePoolParticipants.map((r) => [r.id, 0]));
-    const riderSteps = new Map(activePoolParticipants.map((r) => [r.id, []]));
-    const extraPerSeg = segments.length > 0 ? (idleCost + tollCost) / segments.length : 0;
-
-    if (state.poolMode === 'equal') {
-      const eq = totalCost / activePoolParticipants.length;
-      activePoolParticipants.forEach((r) => {
-        shares.set(r.id, eq);
-        riderSteps.get(r.id).push(`₹${totalCost.toFixed(2)} ÷ ${activePoolParticipants.length} ppl`);
-      });
-    } else if (state.poolMode === 'detour') {
-      const stopDetours = computeStopDetours(state.points, distanceKm);
-      const detourCostPerStop = stopDetours.map((d) => d * state.baseRate * (1 + acMult));
-      const totalDetourCost = detourCostPerStop.reduce((a, b) => a + b, 0);
-      const coreFactor = Math.max(0, baseCost + acMoveCost - totalDetourCost) / Math.max(0.01, baseCost + acMoveCost);
-
-      segments.forEach((seg, sIdx) => {
-        if (seg.activeRiders.length > 0) {
-          const segCost = seg.segTotal * coreFactor + extraPerSeg;
-          const perRider = segCost / seg.activeRiders.length;
-          seg.activeRiders.forEach((r) => {
-            shares.set(r.id, shares.get(r.id) + perRider);
-            riderSteps.get(r.id).push(`₹${segCost.toFixed(2)}÷${seg.activeRiders.length} (Leg ${sIdx + 1})`);
-          });
-        }
-      });
-
-      detourCostPerStop.forEach((dCost, stopIdx) => {
-        if (dCost <= 0.01) return;
-        const stopRiders = activePoolParticipants.filter((r) => r.startIdx === stopIdx || r.endIdx === stopIdx);
-        if (stopRiders.length > 0) {
-          const perD = dCost / stopRiders.length;
-          stopRiders.forEach((r) => {
-            shares.set(r.id, shares.get(r.id) + perD);
-            riderSteps.get(r.id).push(`+₹${perD.toFixed(2)} detour`);
-          });
-        }
-      });
-    } else {
-      segments.forEach((seg, sIdx) => {
-        if (seg.activeRiders.length > 0) {
-          const segCost = seg.segTotal + extraPerSeg;
-          const perRider = segCost / seg.activeRiders.length;
-          seg.activeRiders.forEach((r) => {
-            shares.set(r.id, shares.get(r.id) + perRider);
-            riderSteps.get(r.id).push(`₹${segCost.toFixed(2)}÷${seg.activeRiders.length} (Leg ${sIdx + 1})`);
-          });
-        }
-      });
+  function calculateAndRenderSummary() {
+    const acMult = AC_MODES[state.acMode].multiplier;
+    const activePoolParticipants = [...state.riders];
+    if (state.driverSplits && state.points.length >= 2) {
+      activePoolParticipants.unshift({ id: 'driver', name: 'Driver (You)', startIdx: 0, endIdx: state.points.length - 1 });
     }
 
-    const chatLines = [];
-    activePoolParticipants.forEach((r) => {
-      const fromName = state.points[r.startIdx]?.name || 'Start';
-      const toName = state.points[r.endIdx]?.name || 'Dest';
-      const legNotes = [];
-      let personKm = 0;
+    let totalDist = 0;
+    const segments = [];
+    for (let i = 0; i < state.points.length - 1; i++) {
+      const p1 = state.points[i];
+      const p2 = state.points[i + 1];
+      const leg = state.gmapsLegs && state.gmapsLegs[i];
+      const dist = leg ? leg.distanceKm : distanceKm(p1, p2);
+      totalDist += dist;
+      const activeRiders = activePoolParticipants.filter((r) => r.startIdx <= i && r.endIdx > i);
+      const segTotal = dist * state.baseRate * (1 + acMult);
+      segments.push({ label: `${p1.name} → ${p2.name}`, dist, segTotal, activeRiders });
+    }
 
-      segments.forEach((seg, sIdx) => {
-        if (r.startIdx <= sIdx && r.endIdx > sIdx) {
-          personKm += seg.dist;
-          const others = seg.activeRiders.filter((x) => x.id !== r.id).map((x) => x.name);
-          const sharedWith = others.length > 0 ? `shared with ${others.join(', ')}` : 'rode solo';
-          const myPart = (seg.segTotal + extraPerSeg) / seg.activeRiders.length;
-          legNotes.push(`Leg ${sIdx + 1} (${seg.label}, ${seg.dist.toFixed(1)} km — ${sharedWith}: ₹${myPart.toFixed(2)})`);
-        }
-      });
+    const baseCost = totalDist * state.baseRate;
+    const acMoveCost = baseCost * acMult;
+    const totalIdleMins = state.idleMins + (state.acDuringRest ? state.restMins : 0);
+    const idleCost = calcIdleFuelCost(totalIdleMins, state.fuelType, state.acMode, state.fuelPrice);
+    const acCost = acMoveCost + idleCost;
+    const tollCost = state.tollCost || 0;
+    const totalCost = baseCost + acCost + tollCost;
 
-      const shareAmt = shares.get(r.id).toFixed(2);
-      const formula = riderSteps.get(r.id).join(' + ') || '₹0.00';
-      const explanation =
-        state.poolMode === 'equal'
-          ? `Rode <b>${fromName} → ${toName}</b> (${personKm.toFixed(1)} km). Total ₹${totalCost.toFixed(2)} split equally among ${activePoolParticipants.length} people.`
+    statDistance.textContent = `${totalDist.toFixed(1)} km`;
+    statBaseCost.textContent = `₹${baseCost.toFixed(2)}`;
+    statAcCost.textContent = `₹${acCost.toFixed(2)}`;
+    statTollCost.textContent = `₹${tollCost.toFixed(2)}`;
+    statTotalCost.textContent = `₹${totalCost.toFixed(2)}`;
+    $('#step-bill-v').textContent = `₹${totalCost.toFixed(2)}`;
+
+    // Per-person chat bubbles
+    personBreakdownEl.innerHTML = '';
+    if (activePoolParticipants.length === 0 || segments.length === 0) {
+      personBreakdownEl.innerHTML = '<div class="empty-state">Add at least 2 stops and travelers to see shares.</div>';
+    } else {
+      const shares = new Map(activePoolParticipants.map((r) => [r.id, 0]));
+      const riderSteps = new Map(activePoolParticipants.map((r) => [r.id, []]));
+      const extraPerSeg = segments.length > 0 ? (idleCost + tollCost) / segments.length : 0;
+
+      if (state.poolMode === 'equal') {
+        const eq = totalCost / activePoolParticipants.length;
+        activePoolParticipants.forEach((r) => {
+          shares.set(r.id, eq);
+          riderSteps.get(r.id).push(`₹${totalCost.toFixed(2)} ÷ ${activePoolParticipants.length} ppl`);
+        });
+      } else if (state.poolMode === 'detour') {
+        const stopDetours = computeStopDetours(state.points, distanceKm);
+        const detourCostPerStop = stopDetours.map((d) => d * state.baseRate * (1 + acMult));
+        const totalDetourCost = detourCostPerStop.reduce((a, b) => a + b, 0);
+        const coreFactor = Math.max(0, baseCost + acMoveCost - totalDetourCost) / Math.max(0.01, baseCost + acMoveCost);
+
+        segments.forEach((seg, sIdx) => {
+          if (seg.activeRiders.length > 0) {
+            const segCost = seg.segTotal * coreFactor + extraPerSeg;
+            const perRider = segCost / seg.activeRiders.length;
+            seg.activeRiders.forEach((r) => {
+              shares.set(r.id, shares.get(r.id) + perRider);
+              riderSteps.get(r.id).push(`₹${segCost.toFixed(2)}÷${seg.activeRiders.length} (Leg ${sIdx + 1})`);
+            });
+          }
+        });
+
+        detourCostPerStop.forEach((dCost, stopIdx) => {
+          if (dCost <= 0.01) return;
+          const stopRiders = activePoolParticipants.filter((r) => r.startIdx === stopIdx || r.endIdx === stopIdx);
+          if (stopRiders.length > 0) {
+            const perD = dCost / stopRiders.length;
+            stopRiders.forEach((r) => {
+              shares.set(r.id, shares.get(r.id) + perD);
+              riderSteps.get(r.id).push(`+₹${perD.toFixed(2)} detour`);
+            });
+          }
+        });
+      } else {
+        segments.forEach((seg, sIdx) => {
+          if (seg.activeRiders.length > 0) {
+            const segCost = seg.segTotal + extraPerSeg;
+            const perRider = segCost / seg.activeRiders.length;
+            seg.activeRiders.forEach((r) => {
+              shares.set(r.id, shares.get(r.id) + perRider);
+              riderSteps.get(r.id).push(`₹${segCost.toFixed(2)}÷${seg.activeRiders.length} (Leg ${sIdx + 1})`);
+            });
+          }
+        });
+      }
+
+      const chatLines = [];
+      activePoolParticipants.forEach((r) => {
+        const fromName = state.points[r.startIdx]?.name || 'Start';
+        const toName = state.points[r.endIdx]?.name || 'Dest';
+        const legNotes = [];
+        let personKm = 0;
+
+        segments.forEach((seg, sIdx) => {
+          if (r.startIdx <= sIdx && r.endIdx > sIdx) {
+            personKm += seg.dist;
+            const others = seg.activeRiders.filter((x) => x.id !== r.id).map((x) => x.name);
+            const sharedWith = others.length > 0 ? `shared with ${others.join(', ')}` : 'rode solo';
+            const myPart = (seg.segTotal + extraPerSeg) / seg.activeRiders.length;
+            legNotes.push(`Leg ${sIdx + 1} (${seg.label}, ${seg.dist.toFixed(1)} km — ${sharedWith}: ₹${myPart.toFixed(2)})`);
+          }
+        });
+
+        const shareAmt = shares.get(r.id).toFixed(2);
+        const formula = riderSteps.get(r.id).join(' + ') || '₹0.00';
+        const explanation =
+          state.poolMode === 'equal'
+          ?`Rode <b>${fromName} → ${toName}</b> (${personKm.toFixed(1)} km). Total ₹${totalCost.toFixed(2)} split equally among ${activePoolParticipants.length} people.`
           : `Rode <b>${fromName} → ${toName}</b> (${personKm.toFixed(1)} km). ${legNotes.join('; ')}.`;
 
-      chatLines.push(`${r.name}: ₹${shareAmt} — ${fromName} to ${toName} (${personKm.toFixed(1)} km)`);
+        chatLines.push(`${r.name}: ₹${shareAmt} — ${fromName} to ${toName} (${personKm.toFixed(1)} km)`);
 
       const bub = document.createElement('div');
       bub.className = 'bub';
       bub.innerHTML = `
-        <div class="t">
+          < div class="t" >
           <div class="av">${r.name.charAt(0).toUpperCase()}</div>
           <div><b>${r.name}</b><div class="r">${fromName} → ${toName}, ${personKm.toFixed(1)} km</div></div>
           <span class="amt">₹${shareAmt}</span>
           <button class="fx" title="Show/hide formula">ƒx</button>
-        </div>
+        </div >
         <div class="chat-msg">${explanation}</div>
         <div class="formula">${formula}</div>
-      `;
+        `;
       bub.querySelector('.fx').onclick = () => bub.querySelector('.formula').classList.toggle('on');
       personBreakdownEl.appendChild(bub);
     });
 
     $('#btn-copy-chat').onclick = function () {
-      const msg = `🚗 CarPool Bill (${totalDist.toFixed(1)} km • Total ₹${totalCost.toFixed(2)}):\n` + chatLines.join('\n');
+      const msg = `🚗 CarPool Bill(${ totalDist.toFixed(1) } km • Total ₹${ totalCost.toFixed(2) }): \n` + chatLines.join('\n');
       navigator.clipboard?.writeText(msg);
       const prev = this.innerHTML;
       this.innerHTML = '<i class="icon-check"></i>Copied';
@@ -467,11 +467,11 @@ function calculateAndRenderSummary() {
       const leg = document.createElement('div');
       leg.className = 'leg';
       leg.innerHTML = `
-        <div class="t">
+        < div class="t" >
           <span>Leg ${sIdx + 1}: ${seg.label} <small>${seg.dist.toFixed(1)} km, ${seg.activeRiders.length} people</small></span>
           <strong>₹${segCost.toFixed(2)}</strong>
           <button class="fx">ƒx</button>
-        </div>
+        </div >
         <div class="formula">${seg.dist.toFixed(1)} km × ₹${state.baseRate.toFixed(2)} × ${(1 + acMult).toFixed(2)} AC + ₹${extraPerSeg.toFixed(2)} idle/toll = ₹${segCost.toFixed(2)} (÷${seg.activeRiders.length || 1} = ₹${perEa}/ea)</div>
       `;
       leg.querySelector('.fx').onclick = () => leg.querySelector('.formula').classList.toggle('on');
@@ -513,11 +513,11 @@ btnUseGpsStart.onclick = () => {
       else state.points.push(startPt);
       startPointInput.value = 'Live GPS Start';
       state.gmapsLegs = null;
-      gpsStatusEl.textContent = `Starting point set (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+      gpsStatusEl.textContent = `Starting point set(${ latitude.toFixed(4) }, ${ longitude.toFixed(4) })`;
       renderAll();
       updateRoute();
     },
-    (err) => { gpsStatusEl.textContent = `GPS error: ${err.message}`; },
+    (err) => { gpsStatusEl.textContent = `GPS error: ${ err.message } `; },
     { enableHighAccuracy: true }
   );
 };
@@ -593,7 +593,7 @@ mileageInput.oninput = () => {
   const val = parseFloat(mileageInput.value);
   state.mileage = Number.isFinite(val) && val > 0 ? val : 1;
   vehicleTypeSelect.value = 'custom';
-  $('#summary-mileage').value = `${state.mileage} km/L`;
+  $('#summary-mileage').value = `${ state.mileage } km / L`;
   updateBaseRateFromVehicle();
   calculateAndRenderSummary();
 };
@@ -619,7 +619,7 @@ driverSplitsCheck.onchange = () => {
 
 btnAddRider.onclick = () => {
   if (state.points.length < 2) return alert('Add at least 2 stops (Start & Destination) first.');
-  const name = riderNameInput.value.trim() || `Person ${state.riders.length + 1}`;
+  const name = riderNameInput.value.trim() || `Person ${ state.riders.length + 1 } `;
   const startIdx = parseInt(riderStartSelect.value, 10);
   const endIdx = parseInt(riderEndSelect.value, 10);
   if (endIdx <= startIdx) return alert('Drop-off stop must be after pickup stop.');
@@ -636,7 +636,7 @@ function runAiOptimize() {
     state.gmapsLegs = null;
     renderAll();
     updateRoute();
-    gpsStatusEl.textContent = `AI reordered middle stops: saved ${result.savedKm.toFixed(1)} km`;
+    gpsStatusEl.textContent = `AI reordered middle stops: saved ${ result.savedKm.toFixed(1) } km`;
   } else {
     gpsStatusEl.textContent = 'AI checked: current route order is already optimal.';
   }
@@ -675,11 +675,11 @@ btnGps.onclick = () => {
       let etaInfo = '';
       if (state.points.length >= 2) {
         const dest = state.points[state.points.length - 1];
-        etaInfo = ` • ${distanceKm(state.driverPos, dest).toFixed(1)} km to ${dest.name}`;
+        etaInfo = ` • ${ distanceKm(state.driverPos, dest).toFixed(1) } km to ${ dest.name } `;
       }
-      gpsStatusEl.textContent = `Live: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}${etaInfo}`;
+      gpsStatusEl.textContent = `Live: ${ latitude.toFixed(4) }, ${ longitude.toFixed(4) }${ etaInfo } `;
     },
-    (err) => { gpsStatusEl.textContent = `GPS error: ${err.message}`; },
+    (err) => { gpsStatusEl.textContent = `GPS error: ${ err.message } `; },
     { enableHighAccuracy: true, maximumAge: 5000 }
   );
 };
@@ -693,21 +693,21 @@ function attachPlaceSearch(inputEl, resultsEl, onSelect) {
     if (q.length < 3) { resultsEl.classList.add('hidden'); return; }
     timer = setTimeout(async () => {
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&q=${encodeURIComponent(q)}`);
-        const items = await res.json();
-        resultsEl.innerHTML = '';
-        if (!items || items.length === 0) { resultsEl.classList.add('hidden'); return; }
-        items.forEach((item) => {
-          const li = document.createElement('li');
-          li.textContent = item.display_name;
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=5&q=${encodeURIComponent(q)}`);
+      const items = await res.json();
+      resultsEl.innerHTML = '';
+      if (!items || items.length === 0) { resultsEl.classList.add('hidden'); return; }
+      items.forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item.display_name;
           li.onclick = () => {
             onSelect(item.display_name.split(',')[0], parseFloat(item.lat), parseFloat(item.lon));
             resultsEl.classList.add('hidden');
-          };
-          resultsEl.appendChild(li);
-        });
-        resultsEl.classList.remove('hidden');
-      } catch { resultsEl.classList.add('hidden'); }
+      };
+      resultsEl.appendChild(li);
+    });
+    resultsEl.classList.remove('hidden');
+} catch { resultsEl.classList.add('hidden'); }
     }, 350);
   };
 }
@@ -746,65 +746,65 @@ let lmap = null;
 let routeLayer = null;
 let markersLayer = null;
 
-function renderMapMarkers() {
-  if (!markersLayer) return;
-  markersLayer.clearLayers();
-  state.points.forEach((pt, idx) => {
-    const isStart = idx === 0;
-    const isEnd = idx === state.points.length - 1 && state.points.length > 1;
-    const color = isStart ? '#34d399' : isEnd ? '#fbbf24' : '#60a5fa';
-    L.circleMarker([pt.lat, pt.lng], { radius: 8, fillColor: color, color: '#fff', weight: 3, fillOpacity: 1 })
-      .addTo(markersLayer)
-      .bindPopup(`${idx + 1}. ${pt.name}`);
-  });
-}
-
-async function updateRoute() {
-  if (lmap) {
-    renderMapMarkers();
-    if (routeLayer) routeLayer.clearLayers();
+  function renderMapMarkers() {
+    if (!markersLayer) return;
+    markersLayer.clearLayers();
+    state.points.forEach((pt, idx) => {
+      const isStart = idx === 0;
+      const isEnd = idx === state.points.length - 1 && state.points.length > 1;
+      const color = isStart ? '#34d399' : isEnd ? '#fbbf24' : '#60a5fa';
+      L.circleMarker([pt.lat, pt.lng], { radius: 8, fillColor: color, color: '#fff', weight: 3, fillOpacity: 1 })
+        .addTo(markersLayer)
+        .bindPopup(`${idx + 1}. ${pt.name}`);
+    });
   }
-  if (state.points.length < 2) { calculateAndRenderSummary(); return; }
 
-  const coords = state.points.map((p) => `${p.lng},${p.lat}`).join(';');
-  try {
-    const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
-    const data = await res.json();
-    if (data.code === 'Ok' && data.routes && data.routes[0]) {
-      const route = data.routes[0];
-      if (lmap && routeLayer) {
-        const latlngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
-        const poly = L.polyline(latlngs, { color: '#2563eb', weight: 5, opacity: 0.85 }).addTo(routeLayer);
-        lmap.fitBounds(poly.getBounds(), { padding: [30, 30] });
+  async function updateRoute() {
+      if (lmap) {
+        renderMapMarkers();
+        if (routeLayer) routeLayer.clearLayers();
       }
-      state.gmapsLegs = route.legs.map((leg) => ({ distanceKm: leg.distance / 1000 }));
-    }
-  } catch { state.gmapsLegs = null; }
-  calculateAndRenderSummary();
-}
+      if (state.points.length < 2) { calculateAndRenderSummary(); return; }
 
-$('#openMap').onclick = () => {
-  ov.classList.add('on');
-  mm.classList.add('on');
-  setTimeout(() => {
-    if (!lmap && window.L) {
-      lmap = L.map('lmap', { zoomControl: true }).setView([17.4399, 78.4983], 12);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(lmap);
-      routeLayer = L.layerGroup().addTo(lmap);
-      markersLayer = L.layerGroup().addTo(lmap);
-      lmap.on('click', (e) => {
-        const label = state.points.length === 0 ? 'Start' : `Stop ${state.points.length + 1}`;
-        addStopPoint(label, e.latlng.lat, e.latlng.lng, state.points.length >= 2);
-      });
-      updateRoute();
-    } else if (lmap) {
-      lmap.invalidateSize();
-      updateRoute();
+      const coords = state.points.map((p) => `${p.lng},${p.lat}`).join(';');
+      try {
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`);
+        const data = await res.json();
+        if (data.code === 'Ok' && data.routes && data.routes[0]) {
+          const route = data.routes[0];
+            if (lmap && routeLayer) {
+              const latlngs = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+              const poly = L.polyline(latlngs, { color: '#2563eb', weight: 5, opacity: 0.85 }).addTo(routeLayer);
+              lmap.fitBounds(poly.getBounds(), { padding: [30, 30] });
+            }
+            state.gmapsLegs = route.legs.map((leg) => ({ distanceKm: leg.distance / 1000 }));
+          }
+      } catch { state.gmapsLegs = null; }
+      calculateAndRenderSummary();
     }
-  }, 60);
-};
 
-// Initialize
-populateCarDropdown('');
-applyCarSelection('swift-2024');
-renderAll();
+      $('#openMap').onclick = () => {
+        ov.classList.add('on');
+        mm.classList.add('on');
+        setTimeout(() => {
+          if (!lmap && window.L) {
+            lmap = L.map('lmap', { zoomControl: true }).setView([17.4399, 78.4983], 12);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }).addTo(lmap);
+            routeLayer = L.layerGroup().addTo(lmap);
+            markersLayer = L.layerGroup().addTo(lmap);
+            lmap.on('click', (e) => {
+              const label = state.points.length === 0 ? 'Start' : `Stop ${state.points.length + 1}`;
+              addStopPoint(label, e.latlng.lat, e.latlng.lng, state.points.length >= 2);
+            });
+            updateRoute();
+          } else if (lmap) {
+            lmap.invalidateSize();
+            updateRoute();
+          }
+        }, 60);
+      };
+
+    // Initialize
+    populateCarDropdown('');
+    applyCarSelection('swift-2024');
+    renderAll();

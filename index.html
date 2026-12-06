@@ -1,74 +1,157 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CarPool India — Live Route & Fair Split</title>
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M14 38l5-14c1-3 4-5 7-5h12c3 0 6 2 7 5l5 14v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3H20v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V38zm7-4h22l-3-9a2 2 0 0 0-2-1H26a2 2 0 0 0-2 1l-3 9zm1 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm20 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' fill='%2338bdf8'/%3E%3C/svg%3E" />
   <title>CarPool — 3D Guided Fuel Split</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M14 38l5-14c1-3 4-5 7-5h12c3 0 6 2 7 5l5 14v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3H20v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V38zm7-4h22l-3-9a2 2 0 0 0-2-1H26a2 2 0 0 0-2 1l-3 9zm1 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm20 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M14 38l5-14c1-3 4-5 7-5h12c3 0 6 2 7 5l5 14v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3H20v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V38zm7-4h22l-3-9a2 2 0 0 0-2-1H26a2 2 0 0 0-2 1l-3 9zm1 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm20 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' fill='%23ffffff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lucide-static@1.48.0/font/lucide.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
-  <div class="cp" id="cp">
-    <div class="shell">
-      <header class="top">
-        <div class="brand">
-          <div class="logo"><i class="icon-car-front"></i></div>
-          <div>
-            <h1>CarPool</h1>
-            <p>Fuel split for shared rides</p>
-          </div>
-        </div>
-        <div class="acts">
-          <button id="btn-gps" class="btn btn-primary"><i class="icon-locate-fixed"></i><span>Live GPS</span></button>
-          <button id="btn-reset" class="btn btn-ghost"><i class="icon-rotate-ccw"></i>Reset</button>
-        </div>
-      </header>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>CarPool</h1>
+        <p class="subtitle">Live GPS • AC Meter • Fair Split</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-gps" class="btn btn-primary" title="Track live GPS route">📍 Live GPS</button>
+        <button id="btn-reset" class="btn btn-ghost" title="Clear all stops and riders">Reset</button>
+      </div>
+    </header>
 
-      <section class="scene">
-        <div id="s3d"></div>
-        <div class="pinlbl" id="lblA"><span class="d" style="background:#34d399"></span><span id="lblA-text">Start</span></div>
-        <div class="pinlbl" id="lblB"><span class="d" style="background:#fbbf24"></span><span id="lblB-text">Destination</span></div>
-        <button class="replay" id="replay"><i class="icon-play"></i>Replay</button>
-      </section>
-
-      <div id="gps-status" class="gpsbar hidden"></div>
-
-      <nav class="steps" id="steps">
-        <button class="step sel" data-step="route"><span class="n">1</span><b>Route</b><span class="v" id="step-route-v">0 stops</span></button>
-        <button class="step" data-step="trav"><span class="n">2</span><b>Travelers</b><span class="v" id="step-trav-v">0 people</span></button>
-        <button class="step" data-step="veh"><span class="n">3</span><b>Vehicle &amp; fuel</b><span class="v" id="step-veh-v">Swift, Petrol</span></button>
-        <button class="step" data-step="bill"><span class="n">4</span><b>Bill</b><span class="v" id="step-bill-v">₹0.00</span></button>
-      </nav>
-
-      <!-- 1. ROUTE -->
-      <section class="panel on" data-panel="route">
-        <div class="route">
-          <div>
-            <div class="ph"><h2>Trip points</h2></div>
-            <div class="fields">
-              <div class="fg search-wrap">
-                <label>Starting point</label>
-                <div class="row">
-                  <div class="ico-in">
-                    <span class="dot" style="background:#34d399"></span>
-                    <input id="start-point-input" placeholder="Search starting place..." autocomplete="off" />
+    <main class="main-grid">
+      <!-- Trip Setup & Map (Map collapsed by default) -->
+      <section class="card map-card">
+        <div class="card-header">
+          <div class="cp" id="cp">
+            <div class="shell">
+              <header class="top">
+                <div class="brand">
+                  <div class="logo"><i class="icon-car-front"></i></div>
+                  <div>
+                    <h2>Trip Points</h2>
+                    <p class="hint" id="map-hint">Enter Starting Point, Sharing Point(s), and Destination to calculate.
+                    </p>
+                    <h1>CarPool</h1>
+                    <p>Fuel split for shared rides</p>
                   </div>
-                  <button id="btn-use-gps-start" class="btn btn-sec" title="Use current GPS as Starting Point"><i class="icon-locate-fixed"></i>GPS</button>
+                  <div class="map-controls">
+                    <button id="btn-toggle-map" class="btn btn-secondary">🗺️ Open Map</button>
+                    <button id="btn-ai-optimize" class="btn btn-secondary"
+                      title="AI reorders middle stops to minimize distance">✨ AI Optimize</button>
+                  </div>
                 </div>
-                <ul id="start-results" class="search-results hidden"></ul>
-              </div>
-
-              <div class="fg search-wrap">
-                <label>Sharing points</label>
-                <div class="ico-in">
-                  <i class="icon-search"></i>
-                  <input id="point-name-input" placeholder="Search pickup place..." autocomplete="off" />
+                <div class="acts">
+                  <button id="btn-gps" class="btn btn-primary"><i class="icon-locate-fixed"></i><span>Live
+                      GPS</span></button>
+                  <button id="btn-reset" class="btn btn-ghost"><i class="icon-rotate-ccw"></i>Reset</button>
                 </div>
-                <ul id="search-results" class="search-results hidden"></ul>
-              </div>
+              </header>
 
+              <!-- 3-Step Point Inputs: Start, Sharing Point, Destination -->
+              <div class="trip-inputs">
+                <div class="search-wrap">
+                  <label class="field-label">1. Starting Point</label>
+                  <div class="form-inline">
+                    <input type="text" id="start-point-input" placeholder="Search starting place..."
+                      autocomplete="off" />
+                    <button id="btn-use-gps-start" class="btn btn-secondary"
+                      title="Use current GPS as Starting Point">📍 GPS</button>
+                  </div>
+                  <ul id="start-results" class="search-results hidden"></ul>
+                </div>
+                <section class="scene">
+                  <div id="s3d"></div>
+                  <div class="pinlbl" id="lblA"><span class="d" style="background:#34d399"></span><span
+                      id="lblA-text">Start</span></div>
+                  <div class="pinlbl" id="lblB"><span class="d" style="background:#fbbf24"></span><span
+                      id="lblB-text">Destination</span></div>
+                  <button class="replay" id="replay"><i class="icon-play"></i>Replay</button>
+                </section>
+
+                <div class="search-wrap">
+                  <div class="stops-header">
+                    <label class="field-label">2. Sharing Point(s) (Middle Pickups)</label>
+                  </div>
+                  <div class="form-inline">
+                    <input type="text" id="point-name-input" placeholder="Search sharing / pickup place..."
+                      autocomplete="off" />
+                  </div>
+                  <ul id="search-results" class="search-results hidden"></ul>
+                </div>
+                <div id="gps-status" class="gpsbar hidden"></div>
+
+                <div class="search-wrap">
+                  <label class="field-label">3. Destination Point</label>
+                  <div class="form-inline">
+                    <input type="text" id="dest-point-input" placeholder="Search destination place..."
+                      autocomplete="off" />
+                  </div>
+                  <ul id="dest-results" class="search-results hidden"></ul>
+                </div>
+              </div>
+              <nav class="steps" id="steps">
+                <button class="step sel" data-step="route"><span class="n">1</span><b>Route</b><span class="v"
+                    id="step-route-v">0 stops</span></button>
+                <button class="step" data-step="trav"><span class="n">2</span><b>Travelers</b><span class="v"
+                    id="step-trav-v">0 people</span></button>
+                <button class="step" data-step="veh"><span class="n">3</span><b>Vehicle &amp; fuel</b><span class="v"
+                    id="step-veh-v">Swift, Petrol</span></button>
+                <button class="step" data-step="bill"><span class="n">4</span><b>Bill</b><span class="v"
+                    id="step-bill-v">₹0.00</span></button>
+              </nav>
+
+              <div id="map-collapse" class="canvas-wrap hidden">
+                <div id="gmap-container" class="gmap-container"></div>
+              </div>
+              <!-- 1. ROUTE -->
+              <section class="panel on" data-panel="route">
+                <div class="route">
+                  <div>
+                    <div class="ph">
+                      <h2>Trip points</h2>
+                    </div>
+                    <div class="fields">
+                      <div class="fg search-wrap">
+                        <label>Starting point</label>
+                        <div class="row">
+                          <div class="ico-in">
+                            <span class="dot" style="background:#34d399"></span>
+                            <input id="start-point-input" placeholder="Search starting place..." autocomplete="off" />
+                          </div>
+                          <button id="btn-use-gps-start" class="btn btn-sec"
+                            title="Use current GPS as Starting Point"><i class="icon-locate-fixed"></i>GPS</button>
+                        </div>
+                        <ul id="start-results" class="search-results hidden"></ul>
+                      </div>
+
+                      <div id="gps-status" class="gps-status hidden"></div>
+                      <div class="fg search-wrap">
+                        <label>Sharing points</label>
+                        <div class="ico-in">
+                          <i class="icon-search"></i>
+                          <input id="point-name-input" placeholder="Search pickup place..." autocomplete="off" />
+                        </div>
+                        <ul id="search-results" class="search-results hidden"></ul>
+                      </div>
+
+                      <!-- Compact Stop List with Reorder & Delete -->
+                      <div class="stops-section">
+                        <div class="stops-header">
+                          <span class="field-label">Active Route (<span id="stop-count">0</span> stops)</span>
+                        </div>
+                        <ul id="stop-list" class="stop-list"></ul>
+                      </div>
+              </section>
               <div class="fg search-wrap">
                 <label>Destination</label>
                 <div class="ico-in">
@@ -78,196 +161,384 @@
                 <ul id="dest-results" class="search-results hidden"></ul>
               </div>
 
-              <div class="arow">
-                <button class="btn btn-sec" id="openMap"><i class="icon-map"></i>Open map</button>
-                <button class="btn btn-sec" id="btn-ai-optimize"><i class="icon-sparkles"></i>AI Optimize</button>
+              <!-- Vehicle, AC, Traffic & Travelers -->
+              <section class="side-panel">
+                <div class="card">
+                  <div class="card-header">
+                    <h2>Vehicle &amp; Fuel</h2>
+                    <span class="ac-status-pill" id="ac-status-pill">AC: ECO</span>
+                    <div class="arow">
+                      <button class="btn btn-sec" id="openMap"><i class="icon-map"></i>Open map</button>
+                      <button class="btn btn-sec" id="btn-ai-optimize"><i class="icon-sparkles"></i>AI Optimize</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="car-picker">
+                  <input type="text" id="car-search" placeholder="Search Indian car (2006 Alto 800 – 2026 EV)..." />
+                  <select id="vehicle-type"></select>
+                  <div class="stops">
+                    <div class="hd"><span class="lbl">Stops in order</span><span class="cnt" id="stop-count">0</span>
+                    </div>
+                    <ul class="slist" id="stop-list"></ul>
+                    <button class="btn btn-primary cont" data-go="trav">Continue to travelers<i
+                        class="icon-chevron-right"></i></button>
+                  </div>
+                </div>
+              </section>
+
+              <div class="settings-grid">
+                <label class="field">
+                  <span>City Fuel (Present)</span>
+                  <select id="fuel-city">
+                    <option value="hyderabad">Hyderabad (₹116.15)</option>
+                    <option value="delhi">New Delhi (₹102.12)</option>
+                    <option value="mumbai">Mumbai (₹111.21)</option>
+                    <option value="bengaluru">Bengaluru (₹110.44)</option>
+                    <option value="custom">Custom</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Fuel Type</span>
+                  <input type="text" id="fuel-type" value="Petrol" readonly />
+                </label>
+                <label class="field">
+                  <span id="mileage-label">Mileage (km/L)</span>
+                  <input type="number" id="vehicle-mileage" value="24.8" min="1" step="0.1" />
+                </label>
+                <label class="field">
+                  <span id="fuel-price-label">Price (₹/L)</span>
+                  <div class="input-prefix">
+                    <span>₹</span>
+                    <input type="number" id="fuel-price" value="116.15" min="1" step="0.01" />
+                    <!-- 2. TRAVELERS -->
+                    <section class="panel" data-panel="trav">
+                      <div class="two">
+                        <div>
+                          <div class="ph">
+                            <h2>Add person</h2>
+                          </div>
+                          <div class="fields">
+                            <div class="fg">
+                              <label>Name</label>
+                              <input id="rider-name" placeholder="e.g. Rahul" maxlength="24" />
+                            </div>
+                </label>
+                <div class="g2">
+                  <div class="fg"><label>Pickup</label><select id="rider-start"></select></div>
+                  <div class="fg"><label>Drop-off</label><select id="rider-end"></select></div>
+                </div>
+                <button id="btn-add-rider" class="btn btn-primary" style="justify-content:center"><i
+                    class="icon-plus"></i>Add person</button>
+                <label class="chk" style="margin-top:6px">
+                  <input type="checkbox" id="driver-splits" checked />
+                  <span>Driver splits fuel</span>
+                </label>
               </div>
             </div>
-          </div>
-
-          <div class="stops">
-            <div class="hd"><span class="lbl">Stops in order</span><span class="cnt" id="stop-count">0</span></div>
-            <ul class="slist" id="stop-list"></ul>
-            <button class="btn btn-primary cont" data-go="trav">Continue to travelers<i class="icon-chevron-right"></i></button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 2. TRAVELERS -->
-      <section class="panel" data-panel="trav">
-        <div class="two">
-          <div>
-            <div class="ph"><h2>Add person</h2></div>
-            <div class="fields">
-              <div class="fg">
-                <label>Name</label>
-                <input id="rider-name" placeholder="e.g. Rahul" maxlength="24" />
+            <div>
+              <div class="ph">
+                <h2>Travelers</h2><span class="cnt" id="rider-count">0</span>
               </div>
-              <div class="g2">
-                <div class="fg"><label>Pickup</label><select id="rider-start"></select></div>
-                <div class="fg"><label>Drop-off</label><select id="rider-end"></select></div>
-              </div>
-              <button id="btn-add-rider" class="btn btn-primary" style="justify-content:center"><i class="icon-plus"></i>Add person</button>
-              <label class="chk" style="margin-top:6px">
-                <input type="checkbox" id="driver-splits" checked />
-                <span>Driver splits fuel</span>
-              </label>
+              <ul class="tl" id="rider-list"></ul>
+              <button class="btn btn-sec cont" data-go="veh">Continue to vehicle<i
+                  class="icon-chevron-right"></i></button>
             </div>
           </div>
-          <div>
-            <div class="ph"><h2>Travelers</h2><span class="cnt" id="rider-count">0</span></div>
-            <ul class="tl" id="rider-list"></ul>
-            <button class="btn btn-sec cont" data-go="veh">Continue to vehicle<i class="icon-chevron-right"></i></button>
-          </div>
-        </div>
       </section>
 
-      <!-- 3. VEHICLE & FUEL -->
-      <section class="panel" data-panel="veh">
-        <div class="ph">
-          <h2>Vehicle &amp; fuel</h2>
-          <button class="btn btn-sec" id="openAdv"><i class="icon-sliders-horizontal"></i>Advanced settings</button>
-        </div>
-        <div class="two">
-          <div class="fields">
+      <div class="settings-grid">
+        <label class="field">
+          <span>Base Rate (₹/km)</span>
+          <div class="input-prefix">
+            <span>₹</span>
+            <input type="number" id="base-rate" value="4.68" readonly />
+            <!-- 3. VEHICLE & FUEL -->
+            <section class="panel" data-panel="veh">
+              <div class="ph">
+                <h2>Vehicle &amp; fuel</h2>
+                <button class="btn btn-sec" id="openAdv"><i class="icon-sliders-horizontal"></i>Advanced
+                  settings</button>
+              </div>
+              <div class="two">
+                <div class="fields">
+                  <div class="fg">
+                    <label>Car</label>
+                    <div class="ico-in">
+                      <i class="icon-search"></i>
+                      <input id="car-search" placeholder="Search Indian car (2006 Alto 800 – 2026 EV)" />
+                    </div>
+        </label>
+        <label class="field">
+          <span>FASTag Toll / Parking</span>
+          <div class="input-prefix">
+            <span>₹</span>
+            <input type="number" id="toll-cost" value="0" min="0" step="10" />
+          </div>
+          <select id="vehicle-type"></select>
+          <div class="g2">
             <div class="fg">
-              <label>Car</label>
-              <div class="ico-in">
-                <i class="icon-search"></i>
-                <input id="car-search" placeholder="Search Indian car (2006 Alto 800 – 2026 EV)" />
-              </div>
+              <label>City fuel price</label>
+              <select id="fuel-city">
+                <option value="hyderabad">Hyderabad (₹116.15)</option>
+                <option value="delhi">New Delhi (₹102.12)</option>
+                <option value="mumbai">Mumbai (₹111.21)</option>
+                <option value="bengaluru">Bengaluru (₹110.44)</option>
+                <option value="custom">Custom</option>
+              </select>
             </div>
-            <select id="vehicle-type"></select>
-            <div class="g2">
-              <div class="fg">
-                <label>City fuel price</label>
-                <select id="fuel-city">
-                  <option value="hyderabad">Hyderabad (₹116.15)</option>
-                  <option value="delhi">New Delhi (₹102.12)</option>
-                  <option value="mumbai">Mumbai (₹111.21)</option>
-                  <option value="bengaluru">Bengaluru (₹110.44)</option>
-                  <option value="custom">Custom</option>
-                </select>
-              </div>
-              <div class="fg">
-                <label>FASTag toll / parking</label>
-                <div class="pre"><span>₹</span><input type="number" id="toll-cost" value="0" min="0" step="10" /></div>
-              </div>
-            </div>
-          </div>
+        </label>
+      </div>
 
+      <!-- AC Meter -->
+      <div class="ac-meter-box">
+        <div class="ac-gauge">
+          <div class="ac-gauge-fill" id="ac-gauge-fill" style="width: 50%;"></div>
+          <div class="fg">
+            <label>FASTag toll / parking</label>
+            <div class="pre"><span>₹</span><input type="number" id="toll-cost" value="0" min="0" step="10" /></div>
+          </div>
+        </div>
+        <div class="ac-modes" role="group" aria-label="AC Mode">
+          <button class="ac-btn" data-ac="off">Off</button>
+          <button class="ac-btn active" data-ac="eco">Eco (+12%)</button>
+          <button class="ac-btn" data-ac="max">Max (+25%)</button>
+        </div>
+      </div>
+
+      <!-- Traffic & Rest Time -->
+      <div class="traffic-box">
+        <div class="traffic-header">
+          <span class="field-label">Traffic &amp; Rested Time</span>
+          <div class="traffic-presets">
+            <button class="chip-btn" data-mins="5">Light (5m)</button>
+            <button class="chip-btn active" data-mins="15">Mod (15m)</button>
+            <button class="chip-btn" data-mins="30">Heavy (30m)</button>
+          </div>
           <div class="fields">
             <div class="carcard">
               <div class="ci"><i class="icon-car-front"></i></div>
-              <div><b id="carcard-name">Swift Z-Series</b><p id="carcard-sub">Maruti Suzuki, 2024–2026</p></div>
-              <div class="rt"><strong id="carcard-rate">₹4.68</strong><p>per km</p></div>
-            </div>
-            <div class="g2">
-              <div class="fg"><label>Fuel type</label><input class="ro" id="fuel-type" readonly value="Petrol" /></div>
-              <div class="fg"><label>Mileage</label><input class="ro" id="summary-mileage" readonly value="24.8 km/L" /></div>
-              <div class="fg"><label>AC</label><input class="ro" id="summary-ac" readonly value="Eco (+12%)" /></div>
-              <div class="fg"><label>Split mode</label><input class="ro" id="summary-split" readonly value="Fair Segment Split" /></div>
-            </div>
-            <button class="btn btn-primary cont" data-go="bill">View bill<i class="icon-chevron-right"></i></button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. BILL -->
-      <section class="panel" data-panel="bill">
-        <div class="bill">
-          <div class="tot">
-            <span class="lbl">Total</span>
-            <span class="big" id="stat-total-cost">₹0.00</span>
-            <span class="sub"><i class="icon-route"></i><span id="stat-distance">0.0 km</span> road distance</span>
-            <ul>
-              <li><span>Fuel</span><b id="stat-base-cost">₹0.00</b></li>
-              <li><span>AC + idle</span><b class="w" id="stat-ac-cost">₹0.00</b></li>
-              <li><span>Toll / parking</span><b id="stat-toll-cost">₹0.00</b></li>
-            </ul>
-            <button class="btn btn-primary" id="btn-copy-chat" style="justify-content:center;margin-top:8px"><i class="icon-copy"></i>Copy bill</button>
-          </div>
-          <div>
-            <div class="ph" style="margin-bottom:0">
-              <div class="sub-tabs" id="bt">
-                <button class="on" data-b="ppl">People</button>
-                <button data-b="legs">Route legs</button>
+              <div><b id="carcard-name">Swift Z-Series</b>
+                <p id="carcard-sub">Maruti Suzuki, 2024–2026</p>
               </div>
-              <span class="lbl" id="bill-split-lbl">Fair Segment Split</span>
+              <div class="rt"><strong id="carcard-rate">₹4.68</strong>
+                <p>per km</p>
+              </div>
             </div>
-            <div class="bl" data-bp="ppl" id="person-breakdown"></div>
-            <div class="bl" data-bp="legs" id="segment-breakdown" style="display:none"></div>
+            <div class="settings-grid">
+              <label class="field">
+                <span>Traffic Wait (mins)</span>
+                <input type="number" id="idle-mins" value="15" min="0" step="1" />
+              </label>
+              <label class="field">
+                <span>Rested Time (mins)</span>
+                <input type="number" id="rest-mins" value="0" min="0" step="5" />
+              </label>
+              <div class="g2">
+                <div class="fg"><label>Fuel type</label><input class="ro" id="fuel-type" readonly value="Petrol" />
+                </div>
+                <div class="fg"><label>Mileage</label><input class="ro" id="summary-mileage" readonly
+                    value="24.8 km/L" /></div>
+                <div class="fg"><label>AC</label><input class="ro" id="summary-ac" readonly value="Eco (+12%)" /></div>
+                <div class="fg"><label>Split mode</label><input class="ro" id="summary-split" readonly
+                    value="Fair Segment Split" /></div>
+              </div>
+              <div class="settings-grid">
+                <label class="toggle-check">
+                  <input type="checkbox" id="ac-during-rest" />
+                  <span>AC On while rested</span>
+                </label>
+                <label class="field">
+                  <span>Split Mode</span>
+                  <select id="pool-mode">
+                    <option value="segment">Fair Segment Split</option>
+                    <option value="detour">AI Detour Fair-Share</option>
+                    <option value="equal">Flat Equal Split</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn btn-primary cont" data-go="bill">View bill<i class="icon-chevron-right"></i></button>
+            </div>
           </div>
-        </div>
-      </section>
-    </div>
+          </section>
 
-    <!-- Overlay, Advanced Drawer & Map Modal -->
-    <div class="overlay" id="ov"></div>
-    <aside class="drawer" id="drawer">
-      <div class="dh">
-        <h3>Advanced settings</h3>
-        <button class="ib" id="closeAdv"><i class="icon-x"></i></button>
-      </div>
-      <div class="dtabs" id="dtabs">
-        <button class="on" data-d="fuel">Fuel &amp; charges</button>
-        <button data-d="ac">AC &amp; waiting</button>
-        <button data-d="split">Split</button>
-      </div>
-      <div class="dp on" data-dp="fuel">
-        <div class="g2">
-          <div class="fg"><label id="mileage-label">Mileage (km/L)</label><input type="number" id="vehicle-mileage" value="24.8" min="1" step="0.1" /></div>
-          <div class="fg"><label id="fuel-price-label">Price (₹/L)</label><div class="pre"><span>₹</span><input type="number" id="fuel-price" value="116.15" min="1" step="0.01" /></div></div>
-          <div class="fg"><label>Base rate (₹/km)</label><div class="pre"><span>₹</span><input class="ro" id="base-rate" readonly value="4.68" /></div></div>
-        </div>
-      </div>
-      <div class="dp" data-dp="ac">
-        <div class="fg"><label>AC meter</label><div class="gauge"><div id="ac-gauge-fill"></div></div></div>
-        <div class="seg" id="acseg">
-          <button data-ac="off" data-w="8%">Off</button>
-          <button class="on" data-ac="eco" data-w="52%">Eco (+12%)</button>
-          <button data-ac="max" data-w="100%">Max (+25%)</button>
-        </div>
-        <div class="fg">
-          <label>Traffic wait</label>
-          <div class="chips" id="chips">
-            <button class="chip" data-mins="5">Light 5m</button>
-            <button class="chip on" data-mins="15">Moderate 15m</button>
-            <button class="chip" data-mins="30">Heavy 30m</button>
+          <!-- Travelers -->
+          <div class="card">
+            <div class="card-header">
+              <h2>Travelers (<span id="rider-count">0</span>)</h2>
+              <label class="toggle-check">
+                <input type="checkbox" id="driver-splits" checked />
+                <span>Driver splits fuel</span>
+              </label>
+              <!-- 4. BILL -->
+              <section class="panel" data-panel="bill">
+                <div class="bill">
+                  <div class="tot">
+                    <span class="lbl">Total</span>
+                    <span class="big" id="stat-total-cost">₹0.00</span>
+                    <span class="sub"><i class="icon-route"></i><span id="stat-distance">0.0 km</span> road
+                      distance</span>
+                    <ul>
+                      <li><span>Fuel</span><b id="stat-base-cost">₹0.00</b></li>
+                      <li><span>AC + idle</span><b class="w" id="stat-ac-cost">₹0.00</b></li>
+                      <li><span>Toll / parking</span><b id="stat-toll-cost">₹0.00</b></li>
+                    </ul>
+                    <button class="btn btn-primary" id="btn-copy-chat" style="justify-content:center;margin-top:8px"><i
+                        class="icon-copy"></i>Copy bill</button>
+                  </div>
+
+                  <div class="rider-form">
+                    <input type="text" id="rider-name" placeholder="Name (e.g., Rahul)" maxlength="20" />
+                    <div class="rider-selects">
+                      <select id="rider-start" title="Pickup Stop"></select>
+                      <span class="arrow">→</span>
+                      <select id="rider-end" title="Drop-off Stop"></select>
+                      <div>
+                        <div class="ph" style="margin-bottom:0">
+                          <div class="sub-tabs" id="bt">
+                            <button class="on" data-b="ppl">People</button>
+                            <button data-b="legs">Route legs</button>
+                          </div>
+                          <span class="lbl" id="bill-split-lbl">Fair Segment Split</span>
+                        </div>
+                        <button id="btn-add-rider" class="btn btn-primary">+ Add Person</button>
+                        <div class="bl" data-bp="ppl" id="person-breakdown"></div>
+                        <div class="bl" data-bp="legs" id="segment-breakdown" style="display:none"></div>
+                      </div>
+
+                      <ul id="rider-list" class="rider-list"></ul>
+                    </div>
+              </section>
+    </main>
+  </div>
+
+  <!-- Summary & Breakdown (with collapsible calculation icons) -->
+  <section class="card summary-card">
+    <div class="summary-stats">
+      <div class="stat">
+        <span class="stat-label">Distance</span>
+        <strong class="stat-value" id="stat-distance">0.0 km</strong>
+        <!-- Overlay, Advanced Drawer & Map Modal -->
+        <div class="overlay" id="ov"></div>
+        <aside class="drawer" id="drawer">
+          <div class="dh">
+            <h3>Advanced settings</h3>
+            <button class="ib" id="closeAdv"><i class="icon-x"></i></button>
           </div>
-        </div>
-        <div class="g2">
-          <div class="fg"><label>Traffic wait (mins)</label><input type="number" id="idle-mins" value="15" min="0" step="1" /></div>
-          <div class="fg"><label>Rested time (mins)</label><input type="number" id="rest-mins" value="0" min="0" step="5" /></div>
-        </div>
-        <label class="chk"><input type="checkbox" id="ac-during-rest" /><span>AC on while rested</span></label>
-      </div>
-      <div class="dp" data-dp="split" id="splits">
-        <div class="opt on" data-mode="segment"><span class="rd"></span><div><b>Fair Segment Split</b><p>Each leg's cost is shared by the people in the car on that leg</p></div></div>
-        <div class="opt" data-mode="detour"><span class="rd"></span><div><b>AI Detour Fair-Share</b><p>Extra km for a pickup is charged to the people at that stop</p></div></div>
-        <div class="opt" data-mode="equal"><span class="rd"></span><div><b>Flat Equal Split</b><p>Total divided equally among everyone</p></div></div>
-      </div>
-      <button class="btn btn-primary" id="doneAdv" style="justify-content:center;margin-top:auto">Apply</button>
-    </aside>
+          <div class="dtabs" id="dtabs">
+            <button class="on" data-d="fuel">Fuel &amp; charges</button>
+            <button data-d="ac">AC &amp; waiting</button>
+            <button data-d="split">Split</button>
+          </div>
+          <div class="dp on" data-dp="fuel">
+            <div class="g2">
+              <div class="fg"><label id="mileage-label">Mileage (km/L)</label><input type="number" id="vehicle-mileage"
+                  value="24.8" min="1" step="0.1" /></div>
+              <div class="fg"><label id="fuel-price-label">Price (₹/L)</label>
+                <div class="pre"><span>₹</span><input type="number" id="fuel-price" value="116.15" min="1"
+                    step="0.01" /></div>
+              </div>
+              <div class="fg"><label>Base rate (₹/km)</label>
+                <div class="pre"><span>₹</span><input class="ro" id="base-rate" readonly value="4.68" /></div>
+              </div>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Fuel</span>
+              <strong class="stat-value" id="stat-base-cost">₹0.00</strong>
+            </div>
+            <div class="dp" data-dp="ac">
+              <div class="fg"><label>AC meter</label>
+                <div class="gauge">
+                  <div id="ac-gauge-fill"></div>
+                </div>
+              </div>
+              <div class="seg" id="acseg">
+                <button data-ac="off" data-w="8%">Off</button>
+                <button class="on" data-ac="eco" data-w="52%">Eco (+12%)</button>
+                <button data-ac="max" data-w="100%">Max (+25%)</button>
+              </div>
+              <div class="stat">
+                <span class="stat-label">AC + Idle</span>
+                <strong class="stat-value accent-warn" id="stat-ac-cost">₹0.00</strong>
+                <div class="fg">
+                  <label>Traffic wait</label>
+                  <div class="chips" id="chips">
+                    <button class="chip" data-mins="5">Light 5m</button>
+                    <button class="chip on" data-mins="15">Moderate 15m</button>
+                    <button class="chip" data-mins="30">Heavy 30m</button>
+                  </div>
+                </div>
+                <div class="stat">
+                  <span class="stat-label">Toll / Park</span>
+                  <strong class="stat-value" id="stat-toll-cost">₹0.00</strong>
+                  <div class="g2">
+                    <div class="fg"><label>Traffic wait (mins)</label><input type="number" id="idle-mins" value="15"
+                        min="0" step="1" /></div>
+                    <div class="fg"><label>Rested time (mins)</label><input type="number" id="rest-mins" value="0"
+                        min="0" step="5" /></div>
+                  </div>
+                  <div class="stat">
+                    <span class="stat-label">Total</span>
+                    <strong class="stat-value accent-green" id="stat-total-cost">₹0.00</strong>
+                  </div>
+                  <label class="chk"><input type="checkbox" id="ac-during-rest" /><span>AC on while
+                      rested</span></label>
+                </div>
+                <div class="dp" data-dp="split" id="splits">
+                  <div class="opt on" data-mode="segment"><span class="rd"></span>
+                    <div><b>Fair Segment Split</b>
+                      <p>Each leg's cost is shared by the people in the car on that leg</p>
+                    </div>
+                  </div>
+                  <div class="opt" data-mode="detour"><span class="rd"></span>
+                    <div><b>AI Detour Fair-Share</b>
+                      <p>Extra km for a pickup is charged to the people at that stop</p>
+                    </div>
+                  </div>
+                  <div class="opt" data-mode="equal"><span class="rd"></span>
+                    <div><b>Flat Equal Split</b>
+                      <p>Total divided equally among everyone</p>
+                    </div>
+                  </div>
+                </div>
+                <button class="btn btn-primary" id="doneAdv"
+                  style="justify-content:center;margin-top:auto">Apply</button>
+        </aside>
 
-    <div class="modal" id="mapModal">
-      <div class="dh">
-        <h3>Route map (click to add stop)</h3>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-sec" id="modal-ai-opt"><i class="icon-sparkles"></i>AI Optimize</button>
-          <button class="ib" id="closeMap"><i class="icon-x"></i></button>
-        </div>
-      </div>
-      <div id="lmap"></div>
-    </div>
+        <div class="breakdown-grid">
+          <div>
+            <div class="section-head-row">
+              <h3>💬 Per-Person Cost Chat</h3>
+              <button id="btn-copy-chat" class="btn btn-secondary">Copy Bill</button>
+            </div>
+            <div id="person-breakdown" class="breakdown-list"></div>
+            <div class="modal" id="mapModal">
+              <div class="dh">
+                <h3>Route map (click to add stop)</h3>
+                <div style="display:flex;gap:8px">
+                  <button class="btn btn-sec" id="modal-ai-opt"><i class="icon-sparkles"></i>AI Optimize</button>
+                  <button class="ib" id="closeMap"><i class="icon-x"></i></button>
+                </div>
+                <div>
+                  <div class="section-head-row">
+                    <h3>🛣️ Route Legs</h3>
+                  </div>
+                  <div id="segment-breakdown" class="breakdown-list"></div>
+                </div>
+              </div>
+  </section>
+  <div id="lmap"></div>
+  </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <script
+    type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <script type="module" src="scene3d.js"></script>
   <script src="cars-india.js"></script>
   <script src="ai-optimizer.js"></script>
   <script src="app.js"></script>
 </body>
+
 </html>
